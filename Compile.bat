@@ -14,16 +14,15 @@ REM Main Directories
 set "OUTPUT_DIR=%SCRIPT_DIR%"
 set "LOG_DIR=%SCRIPT_DIR%\Log"
 REM Requirements File
-set "REQUIREMENTS_FILE=%SCRIPT_DIR%\requirements.txt"
+set "REQUIREMENTS_FILE=%SCRIPT_DIR%\Requirements.txt"
 REM Script 1: Wormhole
 set "WORMHOLE_SCRIPT=wormhole.py"
 set "WORMHOLE_ICON=%SCRIPT_DIR%\Icons\Wormhole_Icon.ico"
 set "WORMHOLE_BUILD_NAME=wormhole"
 REM Add data for bundled resources
 set "DATA_1=%SCRIPT_DIR%\Icons;Icons"
-set "DATA_2=%SCRIPT_DIR%\fonts;fonts"
-set "DATA_3=%SCRIPT_DIR%\envelope;envelope"
-set "DATA_4=%SCRIPT_DIR%\LICENSE.txt;LICENSE.txt"
+set "DATA_2=%SCRIPT_DIR%\Fonts;Fonts"
+set "DATA_3=%SCRIPT_DIR%\LICENSE.txt;."
 REM ===================================================================
 REM ================== SCRIPT EXECUTION (No Need to Edit) =============
 REM ===================================================================
@@ -33,19 +32,8 @@ REM Use 'py -m pip' to ensure we're using the launcher's pip
 py -m pip install pyinstaller
 if %errorlevel% neq 0 (
     echo ▩▩▩ ERROR: Failed to install PyInstaller. ▩▩▩
-    pause
-    goto :eof
-)
-REM Ensure pywin32 is installed for single-instance logic
-py -m pip show pywin32 >nul 2>&1
-if %errorlevel% neq 0 (
-    echo Installing pywin32 for single-instance enforcement...
-    py -m pip install pywin32
-    if %errorlevel% neq 0 (
-        echo ▩▩▩ ERROR: Failed to install pywin32. ▩▩▩
-        pause
-        goto :eof
-    )
+    if not defined WORMHOLE_NO_PAUSE pause
+    exit /b 1
 )
 REM 2. Install dependencies from requirements.txt
 echo.
@@ -54,16 +42,16 @@ if not exist "%REQUIREMENTS_FILE%" (
     echo ▩▩▩ ERROR: %REQUIREMENTS_FILE% not found! ▩▩▩
     echo Please create it in the script directory and add your project's dependencies:
     echo e.g., customtkinter, cryptography, python-docx, odfpy, Pillow, pywin32
-    pause
-    goto :eof
+    if not defined WORMHOLE_NO_PAUSE pause
+    exit /b 1
 )
 REM Use 'py -m pip' to install from requirements
 py -m pip install -r "%REQUIREMENTS_FILE%"
 if %errorlevel% neq 0 (
     echo ▩▩▩ ERROR: Failed to install dependencies from requirements.txt. ▩▩▩
     echo ▩▩▩ Check the output above for errors. ▩▩▩
-    pause
-    goto :eof
+    if not defined WORMHOLE_NO_PAUSE pause
+    exit /b 1
 )
 echo Dependencies installed.
 echo.
@@ -107,10 +95,6 @@ set "HIDDEN_IMPORTS=!HIDDEN_IMPORTS! --hidden-import=imageio_ffmpeg"
 set "HIDDEN_IMPORTS=!HIDDEN_IMPORTS! --hidden-import=decorator"
 set "HIDDEN_IMPORTS=!HIDDEN_IMPORTS! --hidden-import=proglog"
 set "HIDDEN_IMPORTS=!HIDDEN_IMPORTS! --hidden-import=urllib.request"
-REM Added for single-instance (pywin32)
-set "HIDDEN_IMPORTS=!HIDDEN_IMPORTS! --hidden-import=win32event"
-set "HIDDEN_IMPORTS=!HIDDEN_IMPORTS! --hidden-import=win32api"
-set "HIDDEN_IMPORTS=!HIDDEN_IMPORTS! --hidden-import=winerror"
 echo Hidden imports set.
 echo ---
 REM ===================================================================
@@ -144,7 +128,6 @@ if /I "%COMPILE_WORMHOLE%" == "YES" (
         --add-data "%DATA_1%" ^
         --add-data "%DATA_2%" ^
         --add-data "%DATA_3%" ^
-        --add-data "%DATA_4%" ^
         --distpath "%OUTPUT_DIR%" ^
         --workpath "%LOG_DIR%\build\%WORMHOLE_BUILD_NAME%" ^
         --specpath "%LOG_DIR%" ^
@@ -153,8 +136,8 @@ if /I "%COMPILE_WORMHOLE%" == "YES" (
     if %errorlevel% neq 0 (
         echo.
         echo ▩▩▩ ERROR: Failed to compile %WORMHOLE_SCRIPT%. See output above. ▩▩▩
-        pause
-        goto :eof
+        if not defined WORMHOLE_NO_PAUSE pause
+        exit /b 1
     )
     echo Successfully compiled %WORMHOLE_SCRIPT% -> %OUTPUT_DIR%
 )
@@ -166,5 +149,5 @@ echo ✓ Build process finished!
 echo Executables: %OUTPUT_DIR%
 echo Logs and temporary build files: %LOG_DIR%
 echo ===============================
-pause
-goto :eof
+if not defined WORMHOLE_NO_PAUSE pause
+exit /b 0
